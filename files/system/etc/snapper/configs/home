@@ -1,0 +1,61 @@
+# snapper configuration for the /var/home subvolume.
+#
+# Shipped declaratively into the image via files.yml
+# (files/system/etc/snapper/configs/home -> /etc/snapper/configs/home).
+#
+# The matching .snapshots subvolume is NOT baked here: it is created on first
+# boot by snapper-home-init.service, because /var/home is the user data
+# partition and does not exist at image-build time.
+#
+# Fedora's snapper (0.13) discovers configs through SNAPPER_CONFIGS in
+# /etc/sysconfig/snapper. The image ships that registry with "home" enabled so
+# both the CLI and /usr/libexec/snapper/systemd-helper can find this config.
+
+# subvolume to snapshot
+SUBVOLUME="/var/home"
+
+# filesystem type
+FSTYPE="btrfs"
+
+# Quota groups are not set up by this image; leave empty.
+QGROUP=""
+
+# Cleanup thresholds, not hard quotas: snapshot usage and filesystem free space.
+# Snapper 0.13 disables the space limit at 1.0, so retention is time-based.
+SPACE_LIMIT="1.0"
+FREE_LIMIT="0.20"
+
+# users/groups allowed to operate on this config (and browse .snapshots)
+# without root
+ALLOW_USERS="kai"
+ALLOW_GROUPS=""
+
+# propagate the ALLOW_* ACLs onto the .snapshots directory
+SYNC_ACL="yes"
+
+# compare pre/post snapshots in the background after creation
+BACKGROUND_COMPARISON="yes"
+
+# number cleanup is for pre/post pairs (package transactions); unused here,
+# this config only takes timeline snapshots
+NUMBER_CLEANUP="no"
+NUMBER_MIN_AGE="1800"
+NUMBER_LIMIT="50"
+NUMBER_LIMIT_IMPORTANT="10"
+
+# --- timeline (periodic) snapshots ---------------------------------------
+# The timer fires hourly, but home cache churn makes hourly history expensive.
+# Keep a week of daily and a month of weekly recovery points when space allows.
+# Ranges let cleanup prune toward the minima under disk pressure.
+TIMELINE_CREATE="yes"
+TIMELINE_CLEANUP="yes"
+TIMELINE_MIN_AGE="1800"
+TIMELINE_LIMIT_HOURLY="0"
+TIMELINE_LIMIT_DAILY="2-7"
+TIMELINE_LIMIT_WEEKLY="1-4"
+TIMELINE_LIMIT_MONTHLY="0"
+TIMELINE_LIMIT_YEARLY="0"
+
+# clean up empty pre/post snapshot pairs
+EMPTY_PRE_POST_CLEANUP="yes"
+EMPTY_PRE_POST_MIN_AGE="1800"

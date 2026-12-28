@@ -1,0 +1,99 @@
+modules:
+  - type: dnf
+    repos:
+      nonfree: rpmfusion
+      copr:
+        - scottames/ghostty
+        - duxlabs/dms
+        # niri's nightly (tracks main). Fedora's stable niri lags the DMS/Dux
+        # stack; the package entry below pins one nightly revision.
+        - yalter/niri-git
+        - bazzite-org/webapp-manager
+    group-install:
+      packages:
+        - multimedia
+        - development-tools
+    install:
+      packages:
+        - clang-tools-extra
+        - ripgrep
+        - fd-find
+        # Fedora's Nix package enables nix-command and flakes by default. The
+        # writable store is bind-mounted from /var/lib/nix at early boot.
+        - nix
+        - nix-daemon
+        - distrobox
+        - podman-docker
+        - podman-compose
+        - fcitx5
+        - fcitx5-rime
+        - fcitx5-chinese-addons
+        - fcitx5-configtool
+        - fcitx5-gtk
+        - fcitx5-qt
+        - fcitx5-qt6
+        - librime-lua
+        # Combined Noto CJK families used by the shared fontconfig defaults
+        # (/usr/share/fonts/cjk-defaults/cjk-default.conf). Regional CJK
+        # subsets are not downloaded by fonts.yml.
+        - google-noto-sans-cjk-vf-fonts
+        - google-noto-serif-cjk-vf-fonts
+        - google-noto-sans-mono-cjk-vf-fonts
+        - wdisplays
+        - ghostty
+        - kitty
+        # niri nightly from yalter/niri-git, pinned to COPR build 11561325
+        # (0.0.git.3158, commit 5e10102d, built 2026-12-19). Keep the full
+        # name-version-release: the git EVR sorts BELOW Fedora's stable niri
+        # (26.04), so a bare `niri` would silently select stable.
+        # Bump deliberately from the newest succeeded fedora-44-x86_64 build at
+        # https://copr.fedorainfracloud.org/coprs/yalter/niri-git/builds/ and
+        # run tests/check-niri-pin.sh. The package Requires
+        # xwayland-satellite >= 0.7 (kept below) and Recommends the
+        # waybar/fuzzel/alacritty set that the exclude list keeps out.
+        - niri-0.0.git.3158.5e10102d-1.fc44
+        - xwayland-satellite
+        - ImageMagick
+        - img2pdf
+        # Wayland screen recorder; uses wlr-screencopy.
+        - wf-recorder
+        # GNOME Keyring provides Secret Service activation; PAM unlocks it on login.
+        - gnome-keyring
+        - gnome-keyring-pam
+        - qt6ct
+        - adw-gtk3-theme
+        - greetd
+        - greetd-selinux
+        - tuigreet
+        # Dux Modular Shell (DMS) and the stable Dux runtime companion packages.
+        # Only `dms` lives in the duxlabs/dms COPR; the rest (dux-greeter,
+        # dux-qt-runtime, dux-search, dux-calendar) come from duxlabs/dux-repo,
+        # enabled transitively as a coprdep of dms.
+        - dms
+        - dux-greeter
+        - dux-qt-runtime
+        - dux-search
+        - dux-calendar
+        # Share calendars between Hylki and Dux Calendar. The standalone GTK
+        # frontend lets niri users add accounts without GNOME Settings.
+        - gnome-online-accounts
+        - gnome-online-accounts-gtk
+        - evolution-data-server
+        # WebApp Manager creates per-site browser apps. Its Chrome profile
+        # setup is user-owned.
+        - webapp-manager
+        # Dux Files (dfiles), the Dux Shell file manager, also from duxlabs/dux-repo.
+        # No desktop default is baked: the directory handler and the portal backend
+        # stay user-owned.
+        - dux-files
+        # Btrfs snapshots of /var/home. Config + first-boot subvolume init are
+        # shipped via files.yml; timers enabled in systemd.yml.
+        # (btrfs-assistant is the GUI front-end.)
+        - snapper
+        - btrfs-assistant
+      exclude:
+        - alacritty
+        - waybar
+        - fuzzel
+        - mako
+

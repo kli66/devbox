@@ -1,0 +1,11 @@
+type: fonts
+fonts:
+  nerd-fonts:
+    - JetBrainsMono
+    - FiraCode
+    - CascadiaCode
+  google-fonts:
+    - Roboto
+    - Inter
+    - Open Sans
+    - Noto Color Emoji

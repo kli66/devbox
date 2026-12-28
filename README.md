@@ -1,8 +1,9 @@
 # devbox &nbsp; [![bluebuild build badge](https://github.com/kli66/devbox/actions/workflows/build.yml/badge.svg)](https://github.com/kli66/devbox/actions/workflows/build.yml)
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on this template.
+A Fedora Silverblue development server.
+The primary desktop is niri with Dux Modular Shell. GNOME is also available.
 
-After setup, it is recommended you update this README to describe your custom image.
+Use a Btrfs root and a Btrfs subvolume for `/var/home`. The image enables Zstandard compression and Snapper home snapshots.
 
 ## Installation
 

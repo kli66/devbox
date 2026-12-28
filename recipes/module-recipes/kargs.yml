@@ -1,0 +1,4 @@
+type: kargs
+kargs:
+  # Keep Btrfs compression and avoid access-time writes.
+  - rootflags=compress=zstd:1,noatime

@@ -1,45 +1,22 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
 name: devbox
-# description will be included in the image's metadata
-description: This is my personal OS image.
+description: Fedora Silverblue development server.
 
-# the base image to build on top of (FROM) and the version tag to use
-base-image: ghcr.io/ublue-os/silverblue-main
-image-version: latest # You can pin to a specific version of Fedora as well
+base-image: quay.io/fedora-ostree-desktops/silverblue
+# Update the release tag and digest together, then run tests/check-image-pin.sh.
+# Pinned 2026-12-28; digest sha256:5e17c1108e272ab2be272dc7df23cff056c3be39cec0f141772a6106a78be1b5.
+image-version: 44.20261220.0
 
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
-  - type: files
-    files:
-      - source: system
-        destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
-
-  - type: dnf
-    repos:
-      copr:
-        - atim/starship
-    install:
-      packages:
-        - micro
-        - starship
-    remove:
-      packages:
-        # example: removing firefox (in favor of the flatpak)
-        # "firefox" is the main package, "firefox-langpacks" is a dependency
-        - firefox
-        - firefox-langpacks # also remove firefox dependency (not required for all packages, this is a special case)
-
-  - type: default-flatpaks
-    configurations:
-      - notify: true # Send notification after install/uninstall is finished (true/false)
-        scope: system
-        # If no repo information is specified, Flathub will be used by default
-        install: # system flatpaks we want all users to have and not remove
-          - org.mozilla.firefox
-          - org.gnome.Loupe
-      - scope: user # Also add Flathub user repo, but no user packages
-
-  - type: signing # this sets up the proper policy & signing files for signed images to work fully
+  - from-file: module-recipes/files.yml
+  - from-file: module-recipes/fonts.yml
+  - from-file: module-recipes/dnf.yml
+  - from-file: module-recipes/zstd.yml
+  - from-file: module-recipes/codecs.yml
+  - from-file: module-recipes/brew.yml
+  - from-file: module-recipes/kargs.yml
+  - from-file: module-recipes/wowtype.yml
+  - from-file: module-recipes/bettbox.yml
+  - from-file: module-recipes/systemd.yml
+  - type: signing
