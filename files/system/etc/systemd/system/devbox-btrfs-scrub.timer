@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly scrub of mounted Btrfs filesystems
+Documentation=man:btrfs-scrub(8)
+
+[Timer]
+OnCalendar=monthly
+AccuracySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

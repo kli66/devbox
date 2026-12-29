@@ -40,6 +40,10 @@ modules:
         - cockpit-system
         - cockpit-ostree
         - cockpit-podman
+        # cockpit-bridge uses the Python PCP bindings for its metrics channel.
+        - pcp
+        - python3-pcp
+        - pcp-system-tools
         - fcitx5
         - fcitx5-rime
         - fcitx5-chinese-addons
@@ -110,7 +114,41 @@ modules:
         # (btrfs-assistant is the GUI front-end.)
         - snapper
         - btrfs-assistant
+        - btrfs-progs
+        - util-linux
+        # Hardware and storage diagnostics.
+        - smartmontools
+        - nvme-cli
+        - lm_sensors
+        - sysstat
+        - iotop-c
+        - ethtool
+        - pciutils
+        - usbutils
+        - lsof
+        - strace
+        # Disk usage inspection.
+        - duf
+        - ncdu
+        # Compiler caches, profiling and build helpers. The ccache profile.d
+        # wrapper is removed in recipe.yml so projects opt in explicitly.
+        - ccache
+        - sccache
+        - hyperfine
+        - perf
+        - elfutils
+        # JSON/YAML, text and watch helpers. GNU parallel conflicts with
+        # moreutils-parallel, not with the moreutils package itself.
+        - jq
+        - yq
+        - parallel
+        - moreutils
+        - entr
+        # Wayland forwarding proxy for remote clients.
+        - waypipe
       exclude:
+        # btrfs-assistant recommends this separate scheduler, including balance jobs.
+        - btrfsmaintenance
         - alacritty
         - waybar
         - fuzzel

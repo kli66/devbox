@@ -1,0 +1,12 @@
+[Unit]
+Description=Scrub mounted Btrfs filesystems and verify checksums
+Documentation=man:btrfs-scrub(8)
+After=local-fs.target fstrim.service
+ConditionVirtualization=!container
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/devbox-btrfs-scrub
+IOSchedulingClass=idle
+CPUSchedulingPolicy=idle
+Nice=19

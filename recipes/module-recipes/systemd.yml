@@ -12,6 +12,14 @@ system:
     - tailscaled.service
     - sshd.service
     - cockpit.socket
+    # Local Cockpit history; pmlogger pulls in its daily archive timer.
+    - pmcd.service
+    - pmlogger.service
+    # Fedora's sysstat unit also enables collection, summary and rotation timers.
+    - sysstat.service
+    - smartd.service
+    - fstrim.timer
+    - devbox-btrfs-scrub.timer
     # Btrfs timeline snapshots of /var/home. The timers auto-discover the
     # config shipped at /etc/snapper/configs/home; snapper-home-init creates
     # the /var/home/.snapshots subvolume once on first boot.

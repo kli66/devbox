@@ -15,8 +15,57 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
+  validate:
+    name: Validate Recipe and Checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate recipe
+        run: |
+          installer=$(docker create ghcr.io/blue-build/cli:v0.9.44-installer)
+          trap 'docker rm "$installer"' EXIT
+          docker cp "$installer:/out/bluebuild" "$RUNNER_TEMP/bluebuild"
+          "$RUNNER_TEMP/bluebuild" validate recipes/recipe.yml
+
+      - name: Run repository checks
+        run: |
+          docker run --rm \
+            --user 0 \
+            -e HOME=/root \
+            -v "$PWD:/work:ro" \
+            -w /work \
+            registry.fedoraproject.org/fedora:44 \
+            bash -euo pipefail -c '
+              dnf5 install -y --setopt=install_weak_deps=False \
+                bash coreutils findutils gawk grep sed shadow-utils \
+                openssh openssh-server openssh-clients python3 ripgrep systemd util-linux
+              systemd-sysusers
+              id -u sshd
+              install -d -m 0711 /usr/share/empty.sshd
+              export XDG_RUNTIME_DIR=/tmp/xdg-runtime
+              mkdir -p "$XDG_RUNTIME_DIR"
+              chmod 700 "$XDG_RUNTIME_DIR"
+              unset DBUS_SESSION_BUS_ADDRESS
+              shopt -s nullglob
+              checks=(tests/check-*.sh)
+              test "${#checks[@]}" -gt 0
+              for check in "${checks[@]}"; do
+                echo "::group::${check}"
+                bash "$check"
+                echo "::endgroup::"
+              done
+            '
+
   bluebuild:
     name: Build Custom Image
+    needs: validate
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,6 +86,27 @@ jobs:
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
+          push: true
+
+          # enabled by default, disable if your image is small and you want faster builds
+          maximize_build_space: true
+
+  bluebuild-pr:
+    name: Build Pull Request Image (No Publish)
+    needs: validate
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    # No signing key or registry/OIDC write access for pull requests.
+    permissions:
+      contents: read
+    steps:
+      - name: Build Pull Request Image (No Publish)
+        uses: blue-build/github-action@v1.14
+        with:
+          recipe: recipe.yml
+          cosign_private_key: ""
+          pr_event_number: ${{ github.event.number }}
+          push: false
 
           # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true

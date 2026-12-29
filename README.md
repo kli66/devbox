@@ -13,6 +13,13 @@ Use `tmux` for persistent terminal sessions. The image also includes `git`, Open
 - **Syncthing:** To run before desktop login, use `sudo systemctl enable --now syncthing@kai.service` after creating the `kai` account. Do not also enable the user unit. Configure devices and folders through the loopback web interface. From your laptop, run `ssh -N -L 8384:127.0.0.1:8384 kai@<devbox-ip>` and open `http://127.0.0.1:8384`.
 - **Restic:** Configure the backup repository, credentials, schedule and retention on the host. No backups run by default. Keep an independent backup outside the synchronized folders.
 
+## Diagnostics and maintenance
+
+- Cockpit's Metrics page uses local archives with a 14-day retention policy. Use `journalctl -b -1` to inspect the previous boot. Persistent journal limits are 2 GiB, 5 GiB of free space and 30 days.
+- Check `journalctl -u devbox-btrfs-scrub.service` for monthly checksum checks. Weekly TRIM runs on supported storage. Neither job schedules a full balance or defragmentation.
+- Use `smartctl`, `nvme`, `sensors`, `sar` and `iostat` for hardware and storage diagnostics. `perf` and `hyperfine` support profiling and benchmarking. Select `ccache` or `sccache` per project.
+- To forward an individual Wayland application, install Waypipe on the client too. Run `waypipe ssh user@host application` from a local Wayland session.
+
 ## Installation
 
 > [!WARNING]  

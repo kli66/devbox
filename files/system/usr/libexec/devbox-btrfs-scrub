@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+"""Run one foreground scrub per mounted Btrfs filesystem."""
+import json
+import subprocess
+import sys
+
+
+def scrub_targets(mounts):
+    targets = {}
+    for mount in mounts:
+        if mount['fstype'] != 'btrfs':
+            continue
+        # --nofsroot omits the subvolume suffix when UUID lookup is unavailable.
+        key = mount['uuid'] or mount['source']
+        readonly = 'ro' in mount['options'].split(',')
+        if key not in targets or (targets[key][1] and not readonly):
+            targets[key] = (mount['target'], readonly)
+    return targets.values()
+
+
+def main():
+    # Query once. An empty Btrfs selection is normal; a failed mount query is not.
+    table = subprocess.check_output(['findmnt', '--json', '--list', '--nofsroot',
+                                     '--output', 'FSTYPE,UUID,SOURCE,OPTIONS,TARGET'])
+    failed = False
+    for path, readonly in scrub_targets(json.loads(table)['filesystems']):
+        print(f'Scrubbing {path}', flush=True)
+        flags = ['-r'] if readonly else []
+        result = subprocess.run(['btrfs', 'scrub', 'start', '-B', '-d', *flags, path])
+        if result.returncode:
+            print(f'Scrub failed for {path}: exit {result.returncode}', file=sys.stderr)
+            failed = True
+    return int(failed)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

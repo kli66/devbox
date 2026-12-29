@@ -12,6 +12,10 @@ modules:
   - from-file: module-recipes/files.yml
   - from-file: module-recipes/fonts.yml
   - from-file: module-recipes/dnf.yml
+  - type: script
+    snippets:
+      # Fedora enables compiler wrappers for every login. Let projects opt in instead.
+      - rm -f /etc/profile.d/ccache.sh /etc/profile.d/ccache.csh
   - from-file: module-recipes/zstd.yml
   - from-file: module-recipes/codecs.yml
   - from-file: module-recipes/brew.yml
@@ -20,4 +24,7 @@ modules:
   - from-file: module-recipes/bettbox.yml
   - from-file: module-recipes/tailscale.yml
   - from-file: module-recipes/systemd.yml
+  - type: script
+    scripts:
+      - verify-image.sh
   - type: signing
