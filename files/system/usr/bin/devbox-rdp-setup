@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+if (( EUID != 0 )); then
+    echo 'Run sudo devbox-rdp-setup on devbox.' >&2
+    exit 1
+fi
+
+# Keep the private key under the service account's persistent home, never in the image.
+account=gnome-remote-desktop
+dir=~gnome-remote-desktop/.local/share/gnome-remote-desktop
+key=$dir/devbox.key
+cert=$dir/devbox.crt
+systemctl is-active firewalld.service
+systemctl is-active gdm.service
+firewall-cmd --info-policy=devbox-lan
+
+# Preserve the fingerprint when updating login credentials. Never overwrite a partial pair.
+if [[ ! -e $key && ! -e $cert ]]; then
+    runuser -u "$account" -- mkdir -p -m 700 "$dir"
+    runuser -u "$account" -- openssl req -x509 -newkey rsa:3072 -noenc -days 720 \
+        -subj "/CN=$(hostname)" -addext "subjectAltName=DNS:$(hostname)" \
+        -keyout "$key" -out "$cert"
+fi
+runuser -u "$account" -- openssl x509 -in "$cert" -checkend 0 -noout -sha256 -fingerprint
+key_public=$(runuser -u "$account" -- openssl pkey -in "$key" -pubout)
+cert_public=$(runuser -u "$account" -- openssl x509 -in "$cert" -noout -pubkey)
+if [[ $key_public != "$cert_public" ]]; then
+    echo 'The devbox RDP certificate does not match its key.' >&2
+    exit 1
+fi
+
+# GNOME 50 selects system mode by service UID. Run directly so failures reach this script
+# instead of passing through grdctl --system's pkexec wrapper.
+rdp() {
+    runuser -u "$account" -- grdctl rdp "$@"
+}
+rdp set-tls-key "$key"
+rdp set-tls-cert "$cert"
+rdp set-port 3389
+echo 'Choose separate RDP credentials. GDM will ask for your Linux login afterwards.'
+rdp set-credentials
+rdp enable
+systemctl enable --now gnome-remote-desktop.service
+runuser -u "$account" -- grdctl status

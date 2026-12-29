@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policy target="CONTINUE" priority="-100">
+  <short>Devbox LAN SSH, Cockpit and RDP</short>
+  <description>Allow SSH, Cockpit HTTPS and RDP only from the devbox LAN 192.168.2.0/24, dropping these ports from every other IPv4 and IPv6 source before zone defaults.</description>
+  <ingress-zone name="ANY" />
+  <egress-zone name="HOST" />
+
+  <!-- Lower rule priority runs first, keeping LAN accepts ahead of the catch-all drops. -->
+  <rule family="ipv4" priority="-200">
+    <source address="192.168.2.0/24" />
+    <port port="22" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv4" priority="-200">
+    <source address="192.168.2.0/24" />
+    <port port="9090" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv4" priority="-200">
+    <source address="192.168.2.0/24" />
+    <port port="3389" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv4" priority="-100">
+    <port port="22" protocol="tcp" />
+    <drop />
+  </rule>
+  <rule family="ipv4" priority="-100">
+    <port port="9090" protocol="tcp" />
+    <drop />
+  </rule>
+  <rule family="ipv4" priority="-100">
+    <port port="3389" protocol="tcp" />
+    <drop />
+  </rule>
+  <rule family="ipv6" priority="-100">
+    <port port="22" protocol="tcp" />
+    <drop />
+  </rule>
+  <rule family="ipv6" priority="-100">
+    <port port="9090" protocol="tcp" />
+    <drop />
+  </rule>
+  <rule family="ipv6" priority="-100">
+    <port port="3389" protocol="tcp" />
+    <drop />
+  </rule>
+</policy>

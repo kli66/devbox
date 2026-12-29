@@ -25,6 +25,13 @@ modules:
         - distrobox
         - podman-docker
         - podman-compose
+        # Install the Atomic and container panels without the PackageKit desktop stack.
+        - firewalld
+        - openssh-server
+        - cockpit-ws
+        - cockpit-system
+        - cockpit-ostree
+        - cockpit-podman
         - fcitx5
         - fcitx5-rime
         - fcitx5-chinese-addons
@@ -62,15 +69,19 @@ modules:
         - gnome-keyring-pam
         - qt6ct
         - adw-gtk3-theme
-        - greetd
-        - greetd-selinux
-        - tuigreet
+        # GDM is the display manager (no autologin) and gnome-remote-desktop runs
+        # GNOME Remote Login at the system level, reachable after a monitorless cold
+        # boot. gnome-session-wayland-session provides the GNOME desktop file GDM
+        # marks X-GDM-CanRunHeadless; openssl is needed by GDM/GNOME Remote Desktop.
+        - gdm
+        - gnome-remote-desktop
+        - gnome-session-wayland-session
+        - openssl
         # Dux Modular Shell (DMS) and the stable Dux runtime companion packages.
-        # Only `dms` lives in the duxlabs/dms COPR; the rest (dux-greeter,
-        # dux-qt-runtime, dux-search, dux-calendar) come from duxlabs/dux-repo,
-        # enabled transitively as a coprdep of dms.
+        # Only `dms` lives in the duxlabs/dms COPR; the rest (dux-qt-runtime,
+        # dux-search, dux-calendar) come from duxlabs/dux-repo, enabled
+        # transitively as a coprdep of dms.
         - dms
-        - dux-greeter
         - dux-qt-runtime
         - dux-search
         - dux-calendar

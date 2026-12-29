@@ -1,7 +1,7 @@
 # devbox &nbsp; [![bluebuild build badge](https://github.com/kli66/devbox/actions/workflows/build.yml/badge.svg)](https://github.com/kli66/devbox/actions/workflows/build.yml)
 
 A Fedora Silverblue development server.
-The primary desktop is niri with Dux Modular Shell. GNOME is also available.
+At the GDM login screen, select niri for Dux Modular Shell. Remote Login starts a separate GNOME Wayland session.
 
 Use a Btrfs root and a Btrfs subvolume for `/var/home`. The image enables Zstandard compression and Snapper home snapshots.
 
@@ -31,6 +31,36 @@ To rebase an existing atomic Fedora installation to the latest build:
 
 The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
 
+## LAN maintenance
+
+SSH and Cockpit accept remote clients from `192.168.2.0/24` only. Both work without a desktop login. Keep local console access until you verify both services.
+
+1. On devbox, sign in locally as `kai`. The image does not create the account or install keys.
+2. Copy your client's **public** key to `~/client.pub` on devbox. Run these commands as `kai`:
+
+   ```sh
+   install -d -m 700 ~/.ssh
+   (umask 077; cat ~/client.pub >> ~/.ssh/authorized_keys)
+   chmod 600 ~/.ssh/authorized_keys
+   restorecon -RF ~/.ssh
+   ```
+
+3. Check `sudo firewall-cmd --info-policy=devbox-lan` and `systemctl is-active firewalld sshd cockpit.socket` after boot. Existing local overrides can survive a rebase.
+4. From the LAN, run `ssh kai@<devbox-ip>`. SSH accepts public keys only. Verify the host fingerprint against the local console.
+5. Open `https://<devbox-ip>:9090` for Cockpit. Verify the server certificate before entering your local account password. Cockpit uses system authentication, not the SSH key.
+
+If the LAN changes, update the firewalld policy, SSH `AllowUsers` and the systemd filters for Cockpit and GNOME Remote Desktop together.
+
+### Headless GNOME Remote Login
+
+The image enables the system service. It does not include a private key or RDP password. Provision each host once from the console or over SSH.
+
+1. Check `systemctl status display-manager.service`. If an old local override still selects greetd, run `sudo systemctl enable --force gdm.service` and reboot.
+2. Run `sudo devbox-rdp-setup` in an interactive terminal. Choose a separate RDP username and password. Save the displayed SHA-256 certificate fingerprint.
+3. In Remmina, connect via RDP to the workstation's LAN address on TCP 3389. Verify the fingerprint before trusting the certificate. Use the RDP credentials first, then sign in at GDM as `kai` with the Linux password.
+4. Test a cold boot without a monitor or local login. Verify that you can reconnect after disconnecting. Do not rely on simultaneous local and remote graphical sessions for `kai`.
+
+The setup command reuses the host certificate when you change RDP credentials. Check `sudo grdctl --system status` for service status. If the system waits for disk unlock during boot, remote login cannot start until you unlock it.
 ## ISO
 
 If build on Fedora Atomic, you can generate an offline ISO with the instructions available [here](https://blue-build.org/how-to/generate-iso/#_top). These ISOs cannot unfortunately be distributed on GitHub for free due to large sizes, so for public projects something else has to be used for hosting.

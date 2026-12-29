@@ -2,7 +2,6 @@
 set -euo pipefail
 
 dnf_recipe="recipes/module-recipes/dnf.yml"
-greetd="files/system/etc/greetd/config.toml"
 systemd_recipe="recipes/module-recipes/systemd.yml"
 dms_dropin="files/system/usr/lib/systemd/user/dms.service.d/override.conf"
 
@@ -10,15 +9,41 @@ dms_dropin="files/system/usr/lib/systemd/user/dms.service.d/override.conf"
 #     duxlabs/dux-repo is enabled automatically as its coprdep). `dms` ships QML shell
 #     assets and the dms.service unit; the CLI binary comes from separate dms-cli,
 #     which `dms` requires (dnf pulls it in transitively, so it is deliberately not
-#     listed here). dux-greeter, dux-qt-runtime, dux-search and dux-calendar are the
-#     stable companion packages. ---
+#     listed here). dux-qt-runtime, dux-search and dux-calendar are the stable
+#     companion packages; dux-greeter is gone with greetd. ---
 grep -Fq "duxlabs/dms" "${dnf_recipe}"
-for pkg in dms dux-greeter dux-qt-runtime dux-search dux-calendar; do
+for pkg in dms dux-qt-runtime dux-search dux-calendar; do
   grep -Eq "^[[:space:]]*-[[:space:]]+${pkg}\$" "${dnf_recipe}" || {
     echo "dnf.yml missing Dux package: ${pkg}" >&2
     exit 1
   }
 done
+
+# --- GDM and GNOME Remote Login packages are installed explicitly, not left to
+#     weak dependencies; niri stays installed for local sessions. ---
+for pkg in gdm gnome-remote-desktop gnome-session-wayland-session openssl niri; do
+  grep -Eq "^[[:space:]]*-[[:space:]]+${pkg}(-|\.|$)" "${dnf_recipe}" || {
+    echo "dnf.yml missing package: ${pkg}" >&2
+    exit 1
+  }
+done
+
+# --- greetd, tuigreet and dux-greeter must be gone from every module, and the
+#     baked greetd config must be removed. ---
+for f in recipes/module-recipes/*.yml; do
+  if grep -v '^[[:space:]]*#' "$f" | grep -Eq "^[[:space:]]*-[[:space:]]+(greetd|greetd-selinux|tuigreet|dux-greeter)\$"; then
+    echo "obsolete greeter package listed in ${f}" >&2
+    exit 1
+  fi
+done
+if [ -e files/system/etc/greetd/config.toml ]; then
+  echo "obsolete greetd config must be removed" >&2
+  exit 1
+fi
+if [ -e files/system/etc/gdm/custom.conf ]; then
+  echo "files/system/etc/gdm/custom.conf should not be baked" >&2
+  exit 1
+fi
 
 # --- legacy avengemedia COPR and package names must be gone; only uncommented lines
 #     count, so historical notes in comments are fine. ---
@@ -79,20 +104,24 @@ scope_contains() {
 }
 
 # --- login manager and DMS service scopes ---
-scope_contains greetd.service system enabled "${systemd_recipe}" || {
-  echo "greetd.service must be under the systemd 'system: enabled:' scope" >&2
+scope_contains gdm.service system enabled "${systemd_recipe}" || {
+  echo "gdm.service must be under the systemd 'system: enabled:' scope" >&2
   exit 1
 }
-scope_contains gdm.service system disabled "${systemd_recipe}" || {
-  echo "gdm.service must be under the systemd 'system: disabled:' scope" >&2
+scope_contains gnome-remote-desktop.service system enabled "${systemd_recipe}" || {
+  echo "gnome-remote-desktop.service must be under the systemd 'system: enabled:' scope" >&2
   exit 1
 }
-if scope_contains gdm.service system enabled "${systemd_recipe}"; then
-  echo "gdm.service must not be enabled under the system scope" >&2
+if scope_contains gdm.service system disabled "${systemd_recipe}"; then
+  echo "gdm.service must not be disabled" >&2
+  exit 1
+fi
+if grep -Eq "^[[:space:]]*-[[:space:]]+greetd\.service\$" "${systemd_recipe}"; then
+  echo "greetd.service must not be referenced in systemd.yml" >&2
   exit 1
 fi
 if grep -Eq "^[[:space:]]*-[[:space:]]+plasmalogin\.service\$" "${systemd_recipe}"; then
-  echo "plasmalogin.service should be replaced by disabled gdm.service" >&2
+  echo "plasmalogin.service must not replace gdm.service" >&2
   exit 1
 fi
 if grep -Eq "^[[:space:]]*-[[:space:]]+plasma-kwallet-pam\.service\$" "${systemd_recipe}"; then
@@ -122,15 +151,6 @@ done
 if env -u XDG_CURRENT_DESKTOP SYSTEMD_UNIT_PATH="${dms_test_dir}" \
   systemd-analyze --user --unit=dms.service condition; then
   echo "dms.service must not start without a desktop identity" >&2
-  exit 1
-fi
-
-# --- greeter switched to the dms-greeter command (shipped by dux-greeter) running on
-#     niri, as the greeter user ---
-grep -Fq 'command = "dms-greeter --command niri"' "${greetd}"
-grep -Fq 'user = "greeter"' "${greetd}"
-if grep -v '^[[:space:]]*#' "${greetd}" | grep -Fq "tuigreet"; then
-  echo "tuigreet command should be replaced by dms-greeter (a commented revert-note is fine)" >&2
   exit 1
 fi
 
