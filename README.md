@@ -5,6 +5,15 @@ At the GDM login screen, select niri for Dux Modular Shell. Remote Login starts 
 
 Use a Btrfs root and a Btrfs subvolume for `/var/home`. The image enables Zstandard compression and Snapper home snapshots.
 
+## Headless operation
+
+Devbox runs primarily as a headless server. The system-wide sleep policy disables suspend and hibernation, including manual requests through systemd. It applies before login, during remote sessions and after disconnect. Screen locking and display blanking remain independent.
+
+Use `tmux` for persistent terminal sessions. The image also includes `git`, OpenSSH clients, `rsync`, `btop`, Syncthing and Restic.
+
+- **Syncthing:** To run before desktop login, use `sudo systemctl enable --now syncthing@kai.service` after creating the `kai` account. Do not also enable the user unit. Configure devices and folders through the loopback web interface. From your laptop, run `ssh -N -L 8384:127.0.0.1:8384 kai@<devbox-ip>` and open `http://127.0.0.1:8384`.
+- **Restic:** Configure the backup repository, credentials, schedule and retention on the host. No backups run by default. Keep an independent backup outside the synchronized folders.
+
 ## Installation
 
 > [!WARNING]  
