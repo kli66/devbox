@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policy target="DROP" priority="-200">
+  <short>Devbox tailnet SSH, Cockpit and RDP</short>
+  <description>Allow SSH, Cockpit HTTPS and RDP only from the Headscale IPv4 and IPv6 prefixes on tailscale0, dropping every other tailnet destination port before the LAN policy.</description>
+  <ingress-zone name="devbox-ts" />
+  <egress-zone name="HOST" />
+
+  <!-- One port per rule per Headscale prefix; unmatched tailnet traffic falls through to the DROP target. -->
+  <rule family="ipv4">
+    <source address="100.64.0.0/10" />
+    <port port="22" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv4">
+    <source address="100.64.0.0/10" />
+    <port port="9090" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv4">
+    <source address="100.64.0.0/10" />
+    <port port="3389" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv6">
+    <source address="fd7a:115c:a1e0::/48" />
+    <port port="22" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv6">
+    <source address="fd7a:115c:a1e0::/48" />
+    <port port="9090" protocol="tcp" />
+    <accept />
+  </rule>
+  <rule family="ipv6">
+    <source address="fd7a:115c:a1e0::/48" />
+    <port port="3389" protocol="tcp" />
+    <accept />
+  </rule>
+</policy>

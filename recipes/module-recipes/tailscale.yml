@@ -1,0 +1,18 @@
+modules:
+  - type: script
+    no-cache: true
+    snippets:
+      - |
+        set -euo pipefail
+        # Use the vendor only for this transaction, not future Fedora upgrades.
+        repo=https://pkgs.tailscale.com/stable/fedora
+        key=$(mktemp)
+        trap 'rm -f "$key"' EXIT
+        curl -fsSL --proto '=https' "$repo/repo.gpg" -o "$key"
+        echo "53c6f7dfbd774839d9f37e6c5022ba952108aba9a0e556a56f292a9eb605d7cf  $key" | sha256sum -c -
+        dnf5 --repofrompath="tailscale-stable,$repo/\$basearch" \
+          --setopt="tailscale-stable.gpgkey=file://$key" \
+          --setopt=tailscale-stable.repo_gpgcheck=1 \
+          --setopt=tailscale-stable.gpgcheck=1 \
+          install -y --from-repo=tailscale-stable tailscale
+        dnf5 clean packages

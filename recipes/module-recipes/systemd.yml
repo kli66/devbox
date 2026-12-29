@@ -9,6 +9,7 @@ system:
     - gdm.service
     - gnome-remote-desktop.service
     - firewalld.service
+    - tailscaled.service
     - sshd.service
     - cockpit.socket
     # Btrfs timeline snapshots of /var/home. The timers auto-discover the

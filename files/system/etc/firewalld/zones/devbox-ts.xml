@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone target="DROP">
+  <short>Devbox Tailscale</short>
+  <description>Bind the Headscale tailnet interface tailscale0 to its own zone and drop all other inbound tailnet traffic.</description>
+  <interface name="tailscale0" />
+</zone>

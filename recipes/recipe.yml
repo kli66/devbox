@@ -18,5 +18,6 @@ modules:
   - from-file: module-recipes/kargs.yml
   - from-file: module-recipes/wowtype.yml
   - from-file: module-recipes/bettbox.yml
+  - from-file: module-recipes/tailscale.yml
   - from-file: module-recipes/systemd.yml
   - type: signing

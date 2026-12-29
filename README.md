@@ -1,13 +1,12 @@
 # devbox &nbsp; [![bluebuild build badge](https://github.com/kli66/devbox/actions/workflows/build.yml/badge.svg)](https://github.com/kli66/devbox/actions/workflows/build.yml)
 
-A Fedora Silverblue development server.
-At the GDM login screen, select niri for Dux Modular Shell. Remote Login starts a separate GNOME Wayland session.
+A Fedora Silverblue development server with [headless GNOME Remote Login](docs/headless-remote-desktop.md) and optional local niri sessions.
 
 Use a Btrfs root and a Btrfs subvolume for `/var/home`. The image enables Zstandard compression and Snapper home snapshots.
 
 ## Headless operation
 
-Devbox runs primarily as a headless server. The system-wide sleep policy disables suspend and hibernation, including manual requests through systemd. It applies before login, during remote sessions and after disconnect. Screen locking and display blanking remain independent.
+The system disables suspend and hibernation to keep services reachable between sessions. Screen locking and display blanking remain independent.
 
 Use `tmux` for persistent terminal sessions. The image also includes `git`, OpenSSH clients, `rsync`, `btop`, Syncthing and Restic.
 
@@ -40,9 +39,9 @@ To rebase an existing atomic Fedora installation to the latest build:
 
 The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
 
-## LAN maintenance
+## Maintenance access
 
-SSH and Cockpit accept remote clients from `192.168.2.0/24` only. Both work without a desktop login. Keep local console access until you verify both services.
+SSH, Cockpit and GNOME Remote Login accept clients from `192.168.2.0/24` and authorized Headscale peers on `tailscale0`. No desktop login is required. Keep console access until you verify connectivity.
 
 1. On devbox, sign in locally as `kai`. The image does not create the account or install keys.
 2. Copy your client's **public** key to `~/client.pub` on devbox. Run these commands as `kai`:
@@ -58,7 +57,16 @@ SSH and Cockpit accept remote clients from `192.168.2.0/24` only. Both work with
 4. From the LAN, run `ssh kai@<devbox-ip>`. SSH accepts public keys only. Verify the host fingerprint against the local console.
 5. Open `https://<devbox-ip>:9090` for Cockpit. Verify the server certificate before entering your local account password. Cockpit uses system authentication, not the SSH key.
 
-If the LAN changes, update the firewalld policy, SSH `AllowUsers` and the systemd filters for Cockpit and GNOME Remote Desktop together.
+If either network changes, update the firewalld policies, SSH `AllowUsers` and the systemd filters for Cockpit and GNOME Remote Desktop together.
+
+### Headscale access from outside the LAN
+
+The image starts `tailscaled` after firewalld. Keep enrollment keys, peer addresses and deployment settings outside the repository.
+
+1. Restrict SSH, Cockpit and RDP to authorized clients in the [Headscale policy](https://headscale.net/stable/ref/policy/). Without a policy, all enrolled peers can attempt authentication.
+2. Set `HEADSCALE_URL` to your HTTPS endpoint. Enroll the host with `sudo tailscale up --login-server="$HEADSCALE_URL" --accept-dns=false --accept-routes=false --ssh=false` and approve the registration.
+3. Verify that `sudo firewall-cmd --get-zone-of-interface=tailscale0` returns `devbox-ts`. Check `sudo firewall-cmd --info-policy=devbox-ts-in` for the allowed source ranges and ports.
+4. Test access from an authorized client. Direct connections and relay fallback use the same tailnet addresses. Check `tailscale status` to see the active path.
 
 ### Headless GNOME Remote Login
 
